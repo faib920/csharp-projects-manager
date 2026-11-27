@@ -1,0 +1,237 @@
+{
+  "name": "csharp-projects-manager",
+  "displayName": "C# 项目管家",
+  "publisher": "fireasy",
+  "icon": "images/icon.png",
+  "description": "列出工作区中的所有 .csproj 项目，支持勾选管理、关键词/正则过滤、批量编译和一键生成多项目调试配置",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/faib920/csharp-projects-manager.git"
+  },
+  "version": "1.0.14",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers"
+  ],
+  "activationEvents": [
+    "onView:csharpProjectsManager",
+    "workspaceContains:**/*.csproj"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "csharp-projects-manager.buildSelected",
+        "title": "编译所选项目",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "csharp-projects-manager.refresh",
+        "title": "刷新列表",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "csharp-projects-manager.toggleCheck",
+        "title": "Toggle Project Check"
+      },
+      {
+        "command": "csharp-projects-manager.filterProjects",
+        "title": "过滤项目",
+        "icon": "$(search)"
+      },
+      {
+        "command": "csharp-projects-manager.openSettings",
+        "title": "配置",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "csharp-projects-manager.generateLaunchConfig",
+        "title": "为所选项目生成启动配置",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "csharp-projects-manager.buildProject",
+        "title": "编译此项目"
+      },
+      {
+        "command": "csharp-projects-manager.selectAll",
+        "title": "选择所有项目"
+      },
+      {
+        "command": "csharp-projects-manager.invertSelection",
+        "title": "反选其他项目"
+      },
+      {
+        "command": "csharp-projects-manager.toggleShowCheckedOnly",
+        "title": "只显示勾选项目"
+      },
+      {
+        "command": "csharp-projects-manager.disableShowCheckedOnly",
+        "title": "显示全部项目"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "csharpProjectsContainer",
+          "title": "C# 项目管家",
+          "icon": "images/activitybar.svg"
+        }
+      ]
+    },
+    "views": {
+      "csharpProjectsContainer": [
+        {
+          "id": "csharpProjectsManager",
+          "name": "C# 项目管家",
+          "when": "csharpProjectsManager.isCSharpWorkspace"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "csharp-projects-manager.buildSelected",
+          "when": "view == csharpProjectsManager",
+          "group": "navigation@1"
+        },
+        {
+          "command": "csharp-projects-manager.generateLaunchConfig",
+          "when": "view == csharpProjectsManager",
+          "group": "navigation@3"
+        },
+        {
+          "command": "csharp-projects-manager.refresh",
+          "when": "view == csharpProjectsManager",
+          "group": "navigation@4"
+        },
+        {
+          "command": "csharp-projects-manager.filterProjects",
+          "when": "view == csharpProjectsManager",
+          "group": "navigation@5"
+        },
+        {
+          "command": "csharp-projects-manager.openSettings",
+          "when": "view == csharpProjectsManager",
+          "group": "navigation@6"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "csharp-projects-manager.buildProject",
+          "when": "view == csharpProjectsManager && (viewItem == project || viewItem == projectCheckedOnly)",
+          "group": "csharpActions@1"
+        },
+        {
+          "command": "csharp-projects-manager.selectAll",
+          "when": "view == csharpProjectsManager && (viewItem == project || viewItem == projectCheckedOnly)",
+          "group": "selection@1"
+        },
+        {
+          "command": "csharp-projects-manager.invertSelection",
+          "when": "view == csharpProjectsManager && (viewItem == project || viewItem == projectCheckedOnly)",
+          "group": "selection@2"
+        },
+        {
+          "command": "csharp-projects-manager.toggleShowCheckedOnly",
+          "when": "view == csharpProjectsManager && viewItem == project",
+          "group": "showMode@1"
+        },
+        {
+          "command": "csharp-projects-manager.disableShowCheckedOnly",
+          "when": "view == csharpProjectsManager && viewItem == projectCheckedOnly",
+          "group": "showMode@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "C# Projects Builder",
+      "properties": {
+        "csharpProjectsManager.loadMainConfigFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "加载主要配置文件：开启后，项目节点下显示 appsettings*.json（含环境变体）与 Properties/launchSettings.json，点击可打开编辑。"
+        },
+        "csharpProjectsManager.filterRegex": {
+          "type": "string",
+          "default": "",
+          "description": "正则表达式（不区分大小写），用于过滤显示的项目列表。只有文件名或相对路径匹配该正则的项目才会显示。留空则不过滤。"
+        },
+        "csharpProjectsManager.targetFramework": {
+          "type": "string",
+          "default": "",
+          "description": "生成调试配置时使用的目标框架版本。留空则自动从项目文件（csproj/Import/Directory.Build.props）检测；填写则所有项目强制使用指定值，例如 net8.0。"
+        },
+        "csharpProjectsManager.configUpdateMode": {
+          "type": "string",
+          "default": "incremental",
+          "enum": ["incremental", "overwrite"],
+          "enumDescriptions": [
+            "增量更新：保留用户手动添加及勾选过项目的配置，只追加新勾选的项目配置",
+            "完全覆盖：重新生成 tasks.json 和 launch.json，清空所有已有内容"
+          ],
+          "description": "生成 tasks.json 和 launch.json 时的更新模式。"
+        },
+        "csharpProjectsManager.consoleType": {
+          "type": "string",
+          "default": "internalConsole",
+          "enum": ["internalConsole", "integratedTerminal", "externalTerminal"],
+          "enumDescriptions": [
+            "调试控制台（只输出，不支持输入）",
+            "集成终端（支持输入输出交互）",
+            "外部终端（独立的终端窗口）"
+          ],
+          "description": "调试时程序输出显示的位置。"
+        },
+        "csharpProjectsManager.buildTaskType": {
+          "type": "string",
+          "default": "shell",
+          "enum": ["shell", "process"],
+          "enumDescriptions": [
+            "Shell 类型任务（推荐，自动处理路径和引号）",
+            "Process 类型任务（更底层，需要手动处理路径）"
+          ],
+          "description": "tasks.json 中构建任务的类型。"
+        },
+        "csharpProjectsManager.buildTaskProblemMatcher": {
+          "type": "string",
+          "default": "$msCompile",
+          "description": "tasks.json 中构建任务使用的 problem matcher。用于解析编译输出中的错误和警告。"
+        },
+        "csharpProjectsManager.autoOpenBrowser": {
+          "type": "boolean",
+          "default": true,
+          "description": "对于 Web 项目，调试启动后是否自动打开浏览器。"
+        },
+        "csharpProjectsManager.launchStopAtEntry": {
+          "type": "boolean",
+          "default": false,
+          "description": "调试时是否在程序入口点（Main 方法）自动暂停。"
+        },
+        "csharpProjectsManager.additionalLaunchArgs": {
+          "type": "string",
+          "default": "",
+          "description": "为所有调试配置添加额外的命令行参数。多个参数用空格分隔。"
+        },
+        "csharpProjectsManager.additionalBuildArgs": {
+          "type": "string",
+          "default": "",
+          "description": "为所有构建任务添加额外的 dotnet build 参数。例如: --no-restore -c Release"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.80.0",
+    "@types/node": "18.x",
+    "typescript": "^5.0.0"
+  }
+}
